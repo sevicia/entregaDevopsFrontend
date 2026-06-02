@@ -1,0 +1,49 @@
+name: CI/CD Frontend - Build, Push and Test
+
+on:
+  push:
+    branches:
+      - deploy # Activación por rama deploy
+
+jobs:
+  build-publish-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # Autenticación segura mediante Secrets
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build Frontend Docker Image
+        run: |
+          docker compose build
+
+      # Requerimiento: Publicación de la imagen del Frontend (Nginx) en Docker Hub
+      - name: Push Image to Docker Hub
+        run: |
+          docker tag entrega_devops_frontend-frontend-web ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-frontend:latest
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-frontend:latest
+
+      # Test de funcionamiento local de Nginx (IE5)
+      - name: Local Deploy (Run Frontend)
+        run: |
+          docker compose up -d
+
+      - name: Verify Frontend Health
+        run: |
+          echo "Esperando 5 segundos a que Nginx responda..."
+          sleep 5
+          docker ps
+          curl -f http://localhost:80
+          docker logs innovatech_frontend_client
+
+      - name: Shutdown Stack
+        if: always()
+        run: |
+          docker compose down
