@@ -1,0 +1,45 @@
+name: CI/CD Frontend - Local Test
+
+on:
+  push:
+    branches:
+      - deploy
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # Configurar Node por si el linter o auditorías de seguridad son requeridas
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      # Construir la imagen de Nginx con los archivos estáticos de React
+      - name: Build Frontend Docker Image
+        run: |
+          docker compose build
+
+      # Levantar Nginx localmente en el runner
+      - name: Local Deploy (Run Frontend)
+        run: |
+          docker compose up -d
+
+      # Verificar que Nginx está respondiendo correctamente en el puerto 80 (IE5)
+      - name: Verify Frontend Health
+        run: |
+          echo "Verificando disponibilidad de Nginx en puerto 80..."
+          sleep 5
+          docker ps
+          curl -f http://localhost:80
+          docker logs innovatech_frontend_client
+
+      - name: Shutdown Stack
+        if: always()
+        run: |
+          docker compose down
