@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # SERVICIO 1: BASE DE DATOS (MySQL)
+  # ==========================================
+  database:
+    image: mysql:8.0
+    container_name: innovatech_mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secure_password
+      MYSQL_DATABASE: innovatech_db
+      MYSQL_USER: api_user
+      MYSQL_PASSWORD: api_password
+    ports:
+      - "3306:3306"
+    networks:
+      - innovatech_internal_network
+    # --- PUNTO CRÍTICO DE PERSISTENCIA ---
+    volumes:
+      - mysql_data_volume:/var/lib/mysql
+
+  # ==========================================
+  # SERVICIO 2: BACKEND DESPACHOS (Spring Boot)
+  # ==========================================
+  backend-despachos:
+    build:
+      context: ./entregaDevopsBackendDespachos  # Ruta a la carpeta del repositorio
+      dockerfile: Dockerfile
+    container_name: backend_despachos_api
+    restart: always
+    ports:
+      - "8081:8081"
+    environment:
+      - DB_ENDPOINT=database  # Hace referencia al nombre del servicio de arriba
+      - DB_PORT=3306
+      - DB_NAME=innovatech_db
+      - DB_USERNAME=api_user
+      - DB_PASSWORD=api_password
+    depends_on:
+      - database
+    networks:
+      - innovatech_internal_network
+
+  # ==========================================
+  # SERVICIO 3: BACKEND VENTAS (Spring Boot)
+  # ==========================================
+  backend-ventas:
+    build:
+      context: ./entregaDevopsBackendVentas
+      dockerfile: Dockerfile
+    container_name: backend_ventas_api
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - DB_HOST=database
+      - DB_USER=api_user
+      - DB_PASSWORD=api_password
+      - DB_NAME=innovatech_db
+    depends_on:
+      - database
+    networks:
+      - innovatech_internal_network
+
+  # ==========================================
+  # SERVICIO 4: FRONTEND
+  # ==========================================
+  frontend:
+    build:
+      context: ./entregaDevopsFrontend
+      dockerfile: Dockerfile
+    container_name: frontend_web_client
+    restart: always
+    ports:
+      - "80:80"
+    networks:
+      - innovatech_internal_network
+    depends_on:
+      - backend-despachos
+      - backend-ventas
+
+# ==========================================
+# CONFIGURACIÓN DE REDES Y VOLÚMENES
+# ==========================================
+networks:
+  innovatech_internal_network:
+    driver: bridge
+
+volumes:
+  mysql_data_volume:
+    driver: local
