@@ -14,7 +14,7 @@ services:
       MYSQL_USER: api_user
       MYSQL_PASSWORD: api_password
     ports:
-      - "3306:3306"
+      - "3309:3306"
     networks:
       - innovatech_internal_network
     # --- PUNTO CRÍTICO DE PERSISTENCIA ---
@@ -26,18 +26,20 @@ services:
   # ==========================================
   backend-despachos:
     build:
-      context: ./entregaDevopsBackendDespachos  # Ruta a la carpeta del repositorio
+      context: ./entregaDevopsBackendDespachos
       dockerfile: Dockerfile
     container_name: backend_despachos_api
     restart: always
     ports:
       - "8081:8081"
     environment:
-      - DB_ENDPOINT=database  # Hace referencia al nombre del servicio de arriba
+      - DB_ENDPOINT=database
       - DB_PORT=3306
       - DB_NAME=innovatech_db
-      - DB_USERNAME=api_user
-      - DB_PASSWORD=api_password
+      - DB_USERNAME=root
+      - DB_PASSWORD=root_secure_password
+      # TRUCO DE CONEXIÓN: Sobrescribimos la URL para saltar la restricción de clave pública
+      - SPRING_DATASOURCE_URL=jdbc:mysql://database:3306/innovatech_db?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true
     depends_on:
       - database
     networks:
@@ -55,11 +57,14 @@ services:
     ports:
       - "3001:3001"
     environment:
-      - PORT=3001
-      - DB_HOST=database
-      - DB_USER=api_user
-      - DB_PASSWORD=api_password
+      - SERVER_PORT=3001
+      - DB_ENDPOINT=database
+      - DB_PORT=3306
       - DB_NAME=innovatech_db
+      - DB_USERNAME=root
+      - DB_PASSWORD=root_secure_password
+      # TRUCO DE CONEXIÓN: Lo mismo para Ventas
+      - SPRING_DATASOURCE_URL=jdbc:mysql://database:3306/innovatech_db?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true
     depends_on:
       - database
     networks:
